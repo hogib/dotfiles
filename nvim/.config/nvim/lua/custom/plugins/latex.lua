@@ -10,9 +10,16 @@ return {
   'lervag/vimtex',
   lazy = false, -- VimTeX must not be lazy loaded
   init = function()
-    -- The 'zathura' method needs xdotool to reuse the viewer window, which
-    -- only works on X11; 'zathura_simple' works on Wayland too.
-    vim.g.vimtex_view_method = vim.fn.executable 'xdotool' == 1 and 'zathura' or 'zathura_simple'
+    -- macOS: Skim (SyncTeX both ways, auto-reload).
+    -- Linux: the 'zathura' method needs xdotool to reuse the viewer window,
+    -- which only works on X11; 'zathura_simple' works on Wayland too.
+    if vim.fn.has 'mac' == 1 then
+      vim.g.vimtex_view_method = 'skim'
+      vim.g.vimtex_view_skim_sync = 1 -- forward search after each compile
+      vim.g.vimtex_view_skim_reading_bar = 1
+    else
+      vim.g.vimtex_view_method = vim.fn.executable 'xdotool' == 1 and 'zathura' or 'zathura_simple'
+    end
 
     vim.g.vimtex_compiler_method = 'latexmk'
     vim.g.vimtex_compiler_latexmk = {
@@ -45,7 +52,7 @@ return {
         vim.opt_local.conceallevel = 2
 
         -- Save on leaving insert mode, so latexmk's continuous mode
-        -- (<localleader>ll) recompiles and zathura reloads, Overleaf-style.
+        -- (<localleader>ll) recompiles and the viewer reloads, Overleaf-style.
         -- noautocmd skips conform's format-on-save, so tex-fmt doesn't rewrap
         -- lines on every <Esc>; a manual :w still formats.
         -- Cleared first so a re-fired FileType doesn't stack duplicates.

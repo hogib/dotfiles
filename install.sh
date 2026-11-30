@@ -14,8 +14,9 @@
 set -o pipefail
 
 DOTDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ALL_PKGS="bash git hypr kitty niri nvim tmux zsh"
+ALL_PKGS="bash git hypr kitty latex niri nvim tmux zsh"
 LINUX_ONLY="hypr niri"
+DEPS_ONLY="latex"   # no config dir: only installs packages, nothing to stow
 
 PLATFORM=""     # apt | pacman | brew
 DEPS=1          # 1 = install packages + plugin repos, 0 = stow only
@@ -96,6 +97,8 @@ deps_for() {
         git)  echo "git" ;;
         kitty) echo "kitty" ;;
         nvim) echo "neovim git ripgrep fd unzip compiler make" ;;
+        # full TeX distribution (like Overleaf) + the tools vimtex/texlab/nvim-lint use
+        latex) echo "texlive latexmk biber chktex tex-fmt zathura zathura-pdf" ;;
         tmux) echo "tmux git" ;;
         hypr) echo "hypridle" ;;
         niri) echo "niri" ;;
@@ -118,12 +121,21 @@ map_pkg() {
         apt:fd)              echo fd-find ;;
         apt:compiler)        echo build-essential ;;
         apt:make)            ;;                       # in build-essential
+        apt:texlive)         echo texlive-full ;;
+        apt:tex-fmt)         ;;                       # not packaged, Mason installs it for nvim
+        apt:zathura-pdf)     echo zathura-pdf-poppler ;;
         pacman:compiler)     echo gcc ;;
+        pacman:latexmk|pacman:chktex) ;;              # in the texlive group (texlive-binextra)
+        pacman:zathura-pdf)  echo zathura-pdf-mupdf ;;
         brew:compiler)       ;;                       # Xcode CLT provides clang
         brew:make)           ;;
         brew:kitty)          echo cask:kitty ;;
         brew:bash-completion) echo bash-completion@2 ;;
         brew:hypridle|brew:niri) ;;                   # Linux only
+        brew:texlive)        echo cask:mactex-no-gui ;;
+        brew:latexmk|brew:biber|brew:chktex) ;;       # bundled with MacTeX
+        brew:zathura)        echo cask:skim ;;        # zathura is not in Homebrew; vimtex uses Skim on macOS
+        brew:zathura-pdf)    ;;
         *)                   echo "$p" ;;
     esac
 }
@@ -153,7 +165,7 @@ available_pkgs() { # stow packages that make sense on this OS
     local p out=""
     for p in $ALL_PKGS; do
         [ "$OS" != Linux ] && in_list "$p" "$LINUX_ONLY" && continue
-        [ -d "$DOTDIR/$p" ] || continue
+        [ -d "$DOTDIR/$p" ] || in_list "$p" "$DEPS_ONLY" || continue
         out="$out${out:+ }$p"
     done
     echo "$out"
@@ -241,6 +253,7 @@ pkg_desc() {
         git)   echo "global .gitconfig" ;;
         hypr)  echo "hypridle config" ;;
         kitty) echo "kitty terminal + theme" ;;
+        latex) echo "TeX Live, latexmk, biber, Skim/zathura (deps only, large)" ;;
         niri)  echo "niri compositor (noctalia shell)" ;;
         nvim)  echo "neovim (lazy.nvim)" ;;
         tmux)  echo "tmux + TPM plugins" ;;
@@ -418,6 +431,7 @@ stow_pkgs() {
 
     info "Stowing into $HOME"
     for p in $SELECTED; do
+        in_list "$p" "$DEPS_ONLY" && continue
         if has stow; then
             conflicts=$(stow_conflicts "$p")
             if [ -n "$conflicts" ]; then

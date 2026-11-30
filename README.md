@@ -96,6 +96,10 @@ cd ~/dotfiles
 oh-my-zsh, powerlevel10k, the zsh plugins and TPM, and moves any conflicting files to
 `~/.dotfiles-backup/<timestamp>/` before stowing. Afterwards, inside tmux: `prefix + I`.
 
+`latex` is a deps-only package (nothing to stow) for the vimtex setup in `nvim/`: a full TeX
+distribution (MacTeX / `texlive` / `texlive-full`), latexmk, biber, chktex, tex-fmt and a PDF viewer
+with SyncTeX (Skim on macOS, zathura on Linux). It's a multi-GB download.
+
 Manual alternative: `stow git hypr kitty niri nvim tmux zsh`.
 
 ## License
