@@ -162,4 +162,8 @@ binds {
     Mod+Shift+E     { quit; }
     Ctrl+Alt+Delete { quit; }
     Mod+Shift+P     { power-off-monitors; }
+
+    
+    Mod+Space { switch-layout "next"; }
+    Mod+Shift+Space { switch-layout "prev"; }
 }

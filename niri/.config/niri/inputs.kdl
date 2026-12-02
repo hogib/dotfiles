@@ -1,7 +1,7 @@
 input {
     keyboard {
         xkb {
-            layout "tr"
+            layout "tr,us"
         }
         numlock
     }
