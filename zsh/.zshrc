@@ -29,7 +29,6 @@ export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="powerlevel10k/powerlevel10k"
 source $ZSH/oh-my-zsh.sh
 
-#  LOCATIONS (derived, not hard-coded)
 : ${XDG_CONFIG_HOME:=$HOME/.config}
 ZSH_CONFIG_DIR="$XDG_CONFIG_HOME/zsh"
 # Repo root: follow the stowed ~/.zshrc symlink back to <repo>/zsh/.zshrc
