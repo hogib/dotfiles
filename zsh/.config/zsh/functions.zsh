@@ -68,37 +68,35 @@ _shutdown() {
     shutdown -h now
 }
 
-fetchrulette() { # run a random installed fetch
-    local -a fetches=()
-    local f
-    for f in fastfetch bifetch transfetch archfetch ytufetch; do
-        (($+commands[$f])) && fetches+=("$f")
-    done
-    if ((${#fetches} == 0)); then
-        echo "fetchrulette: no fetch programs installed"
-        return 1
-    fi
-    # zsh arrays are 1-indexed
-    "${fetches[RANDOM % ${#fetches} + 1]}"
-}
-
 caffeine() { # inhibit idling
-    if [ "$1" = "on" ]; then
-        echo "Caffeine mode ON (Idling disabled)"
-        systemd-inhibit --what=idle --who="User" --why="Manual Override" sleep infinity &
-        echo $! >/tmp/caffeine.pid
-    elif [ "$1" = "off" ]; then
-        if [ -f /tmp/caffeine.pid ]; then
-            kill $(cat /tmp/caffeine.pid)
-            rm -f /tmp/caffeine.pid
-            echo "Caffeine mode OFF"
-        else
-            echo "Caffeine was not running."
-        fi
-    else
-        echo "Usage: caffeine [on|off]"
-    fi
-
+    local pidfile=/tmp/caffeine.pid
+    case "$1" in
+        on)
+            if [[ -f $pidfile ]] && kill -0 $(<$pidfile) 2>/dev/null; then
+                echo "Caffeine is already on."
+                return
+            fi
+            if [[ $OSTYPE == darwin* ]]; then
+                caffeinate -di &!
+            else
+                systemd-inhibit --what=idle --who="User" --why="Manual Override" sleep infinity &!
+            fi
+            echo $! > $pidfile
+            echo "Caffeine mode ON (Idling disabled)"
+            ;;
+        off)
+            if [[ -f $pidfile ]]; then
+                kill $(<$pidfile) 2>/dev/null
+                rm -f $pidfile
+                echo "Caffeine mode OFF"
+            else
+                echo "Caffeine was not running."
+            fi
+            ;;
+        *)
+            echo "Usage: caffeine [on|off]"
+            ;;
+    esac
 }
 
 silent() { # pipe all output to dev/null and disown
@@ -167,5 +165,14 @@ cdf() {
 }
 
 mkcd() {
-    mkdir -p -- "$1" && cd -P -- "$1"
+    mkdir -p -- "$1" && builtin cd -P -- "$1"
+}
+
+texsetup() {
+    mkdir -p Sections
+    touch main.tex Sections/{intro,related_works,materials,disc}.tex
+}
+
+fmttex() {
+    tex-fmt **/*.tex
 }
